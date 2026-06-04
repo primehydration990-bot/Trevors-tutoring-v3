@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link type="text/css" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>System Offline</title>
+<link rel="icon" type="image/png" href="https://www.google.com/favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@300;600&display=swap" rel="stylesheet">
+
+<style>
+:root { --space-bg:#05070a; --accent:#7d5fff; --glass:rgba(255,255,255,0.03); --glass-border:rgba(255,255,255,0.1); --theme-clr:#0af551; --error-clr:#ff4d4d; --logo-blue: #38bdf8; }
+body,html{ margin:0; padding:0; width:100%; height:100vh; font-family:'Inter',sans-serif; background:var(--space-bg); color:white; overflow:hidden; display:flex; justify-content:center; align-items:center; }
+
+.blockScreen {
+    position: relative;
+    text-align: center;
+    background: rgba(0, 0, 0, 0.8);
+    border: 1px solid var(--glass-border);
+    padding: 60px;
+    border-radius: 10px;
+    box-shadow: 0 0 30px rgba(125, 95, 255, 0.1);
+    max-width: 500px;
+}
+
+.glitch-title {
+    font-size: 42px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -1px;
+    margin-bottom: 10px;
+    color: #fff;
+    text-shadow: 2px 0 var(--error-clr), -2px 0 var(--logo-blue);
+    animation: glitch-anim 3s infinite linear alternate-reverse;
+}
+
+.status-line {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 30px;
+    opacity: 0.8;
+}
+
+.action-btn {
+    font-family: 'Space Grotesk';
+    text-transform: uppercase;
+    letter-spacing: 5px;
+    color: var(--theme-clr);
+    font-weight: 700;
+    cursor: pointer;
+    padding: 15px;
+    border: 1px solid var(--theme-clr);
+    transition: 0.3s;
+    background: transparent;
+}
+
+.action-btn:hover {
+    background: var(--theme-clr);
+    color: #000;
+    box-shadow: 0 0 20px var(--theme-clr);
+}
+
+#boot-container { 
+    display:none; 
+    position:fixed; 
+    top:0; left:0; 
+    width:100%; height:100%; 
+    background:#000; 
+    z-index:1000; 
+    padding:40px; 
+    font-family:'JetBrains Mono', monospace; 
+    font-size:13px; 
+    color:var(--theme-clr); 
+    overflow-y:auto; 
+    box-sizing:border-box; 
+}
+
+.bios-header { color: #fff; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+.boot-log { line-height: 1.5; margin-bottom: 2px; }
+
+.progress-wrapper{ width:300px; height:10px; border:1px solid var(--theme-clr); margin:20px 0; }
+#progress-bar{ width:0%; height:100%; background:var(--theme-clr); transition:width .1s; }
+
+#auth-prompt{ display:none; flex-direction:column; align-items:center; justify-content:center; position:fixed; top:0; left:0; width:100%; height:100%; background:#000; z-index:2000; }
+#pass-input{ background:transparent; border:1px solid var(--theme-clr); color:var(--theme-clr); padding:12px; font-family:'JetBrains Mono'; text-align:center; font-size:16px; outline:none; margin-top:20px; width:280px; letter-spacing:3px; border-radius:4px; }
+#error-msg{ color:var(--error-clr); font-family:'JetBrains Mono'; font-size:12px; margin-top:15px; min-height:1.2em; text-transform:uppercase; font-weight:bold; }
+
+@keyframes glitch-anim {
+    0% { transform: translate(0); }
+    20% { transform: translate(-2px, 2px); }
+    40% { transform: translate(-2px, -2px); }
+    60% { transform: translate(2px, 2px); }
+    80% { transform: translate(2px, -2px); }
+    100% { transform: translate(0); }
+}
+</style>
+</head>
+<body>
+
+<div id="boot-container">
+    <div class="bios-header">
+        OSSEO-BIOS v4.0.2 Rev. 2026<br>
+        (C) 2026 OSSEO AREA SCHOOLS IT DEPT.<br><br>
+        CPU: Gemini Adaptive AI Core @ 4.20GHz<br>
+        MEMORY TEST: <span id="mem-test">0</span>KB OK
+    </div>
+    <div id="boot-content"></div>
+    <div id="boot-loader" style="display:none;">
+        <div class="progress-wrapper"><div id="progress-bar"></div></div>
+        <div id="load-status">MOUNTING FILESYSTEM...</div>
+    </div>
+</div>
+
+<div id="auth-prompt">
+    <div id="auth-title" style="color:var(--theme-clr);font-family:'JetBrains Mono';">ENCRYPTION KEY REQUIRED</div>
+    <input type="password" id="pass-input" placeholder="••••••••" autofocus>
+    <div id="error-msg"></div>
+</div>
+
+<div class="blockScreen" id="lock-screen">
+    <div class="status-line">SCANNING: OSSEO_v4.0.2</div>
+    <div class="glitch-title">Access Restricted</div>
+    <div style="font-size:14px; margin-bottom:40px; opacity:0.6; font-family:'JetBrains Mono';">SIGNAL INTERRUPTED // ENCRYPTION DETECTED</div>
+    <div class="action-btn" onclick="runLongBoot()">Initialize Bypass</div>
+</div>
+
+<script>
+const passwordList=[{pass:"MjAyNTIwMjY=",real:true,encoded:true}];
+
+function runLongBoot(){
+    document.getElementById('lock-screen').style.display='none';
+    const container = document.getElementById('boot-container');
+    const content = document.getElementById('boot-content');
+    container.style.display='block';
+
+    let mem = 0;
+    const memTarget = 65536;
+    let memInterval = setInterval(() => {
+        mem += 2048;
+        document.getElementById('mem-test').innerText = mem;
+        if(mem >= memTarget) {
+            clearInterval(memInterval);
+            startLogs();
+        }
+    }, 30);
+
+    function startLogs() {
+        const logs=[
+            "> Initializing boot sequence...",
+            "> Checking CMOS... OK",
+            "> Loading Kernel OSSEO_v4.0.2...",
+            "> Setting up virtual memory...",
+            "> Initializing network stack...",
+            "> Connecting to secure tunnel [127.0.0.1]...",
+            "> Requesting interface: Trevors_Tutoring_v2.0",
+            "> Analyzing local archives...",
+            "> Deploying Starfield Engine...",
+            "> Alert: Encrypted partition detected.",
+            "> Handing off to AUTH_MODULE..."
+        ];
+        
+        let i=0;
+        function addLine(){
+            if(i < logs.length){
+                const line = document.createElement('div');
+                line.className = 'boot-log';
+                line.innerText = logs[i++];
+                content.appendChild(line);
+                container.scrollTop = container.scrollHeight;
+                setTimeout(addLine, Math.random() * 600 + 200); 
+            } else {
+                document.getElementById('boot-loader').style.display='block';
+                let p=0;
+                let iv=setInterval(()=>{
+                    p += Math.floor(Math.random() * 5) + 1;
+                    if(p > 100) p = 100;
+                    document.getElementById('progress-bar').style.width=p+"%";
+                    if(p>=100){ 
+                        clearInterval(iv); 
+                        setTimeout(() => {
+                            document.getElementById('auth-prompt').style.display='flex'; 
+                        }, 500);
+                    }
+                }, 50);
+            }
+        }
+        addLine();
+    }
+}
+
+document.getElementById('pass-input').addEventListener('keypress',function(e){
+    if(e.key==='Enter'){
+        if(atob(passwordList[0].pass)===this.value.trim().toLowerCase()) openMasterTab();
+        else {
+            document.getElementById('error-msg').innerText="ACCESS DENIED";
+            this.value = "";
+        }
+    }
+});
+
+function openMasterTab() {
+    const win = window.open('about:blank', '_blank');
+    const portalCode = `
+<html>
+<head>
+    <title>Google Drive</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Poppins:wght@300;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --theme-clr: #0af551; --quesar-clr: #7d5fff; --glass: rgba(255, 255, 255, 0.05); --border: rgba(255, 255, 255, 0.1); --logo-blue: #38bdf8; --ugs-accent: rgb(89, 134, 218); }
+        body { margin: 0; background: #020408; color: white; font-family: 'JetBrains Mono', monospace; display: flex; height: 100vh; overflow: hidden; }
+        .main-nav { width: 60px; background: #0a0a0a; border-right: 1px solid #222; display: flex; flex-direction: column; align-items: center; padding: 20px 0; gap: 25px; z-index: 1100; position: relative; }
+        .nav-item { cursor: pointer; font-size: 20px; opacity: 0.5; transition: 0.2s; filter: grayscale(1); }
+        .nav-item:hover { opacity: 1; filter: grayscale(0); transform: scale(1.1); }
+        .content-area { flex: 1; display: flex; position: relative; overflow: hidden; }
+        .view-container { flex: 1; padding: 40px; overflow-y: auto; position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; }
+        #star-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        
+        .card { background: var(--glass); border: 1px solid var(--border); padding: 20px; border-radius: 16px; width: 100%; max-width: 800px; text-align: center; backdrop-filter: blur(10px); margin-top: 20px; }
+        .logo-container { text-align: center; font-family: 'Poppins', sans-serif; margin-bottom: 25px; }
+        .cat { font-size: 3rem; margin-bottom: 10px; display: inline-block; animation: bounce 2s infinite ease-in-out; filter: drop-shadow(0 0 10px var(--logo-blue)); }
+        .logo-h1 { font-size: 2.8rem; letter-spacing: 1px; margin: 0; border-right: 3px solid var(--logo-blue); width: 0; animation: typing 3s steps(20, end) forwards, blink 0.8s infinite; overflow: hidden; white-space: nowrap; }
+        .underline { height: 3px; width: 0; background: var(--logo-blue); margin: 8px auto 0; animation: expand 2s ease forwards; animation-delay: 3s; }
+        @keyframes typing { from { width: 0; } to { width: 100%; } }
+        @keyframes blink { 50% { border-color: transparent; } }
+        @keyframes expand { to { width: 60%; } }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+        /* INTEGRATED ARCHIVE STYLES */
+        .sidebar-archive { position: fixed; left: 60px; top: 0; width: 80px; height: 100vh; background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(10px); padding: 20px 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; box-shadow: 2px 0 10px rgba(0,0,0,0.3); z-index: 100; box-sizing: border-box; }
+        .sidebar-btn { background: var(--ugs-accent); border: none; padding: 12px; font-size: 18px; font-weight: 700; border-radius: 8px; cursor: pointer; transition: all 0.2s ease; color: white; text-align: center; min-height: 45px; }
+        .sidebar-btn:hover { background: #79aadb; transform: scale(1.05); }
+        .archive-main { margin-left: 80px; flex: 1; padding: 20px; width: calc(100% - 80px); box-sizing: border-box; }
+        .letter-section { margin-bottom: 40px; padding: 0 20px; max-width: 900px; margin-left: auto; margin-right: auto; min-height: 100px; }
+        .letter-header { color: white; font-size: 32px; font-weight: bold; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 3px solid rgba(255,255,255,0.3); text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .buttons-container { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+        .ugs-archive-btn { background: var(--ugs-accent); border: none; padding: 15px 30px; font-size: 16px; font-weight: 500; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease; width: 100%; max-width: 600px; color: white; text-align: left; }
+        .ugs-archive-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(0,0,0,0.2); background: #79aadb; }
+        .ugs-search { padding: 13px; width: 100%; max-width: 420px; border-radius: 8px; border: none; box-shadow: 0 2px 4px rgba(7, 105, 218, 0.1); margin-bottom: 20px; display: block; margin-left: auto; margin-right: auto; }
+    </style>
+</head>
+<body>
+    <canvas id="star-canvas"></canvas>
+    <div class="main-nav">
+        <div class="nav-item" onclick="showView('h')" title="Home">🏠</div>
+        <div class="nav-item" onclick="showView('c')" title="Chat">💬</div>
+        <div class="nav-item" onclick="showView('m')" title="Music">🎵</div>
+        <div class="nav-item" onclick="showView('g')" title="Archives">📂</div>
+        <div class="nav-item" onclick="showView('s')" title="Settings">⚙️</div>
+    </div>
+    <div class="content-area">
+        <div id="h-view" class="view-container" style="display:flex;"><div class="logo-container"><div class="cat">🐱</div><h1 class="logo-h1">Trevors Tutoring</h1><div class="underline"></div></div><div class="card"><p>SYSTEM STATUS: <span style="color:var(--theme-clr)">ACTIVE</span></p></div></div>
+        
+        <div id="g-view" style="display:none; width:100%; height:100%; overflow: hidden;">
+            <div class="sidebar-archive" id="sidebar"></div>
+            <div class="archive-main" style="overflow-y: auto; height: 100vh;">
+                <h1 style="color: white; text-align: center; margin-bottom: 10px;">UGS Files</h1>
+                <h2 style="color: white; text-align: center; margin-bottom: 15px; font-weight: normal; font-size: 18px;">
+                    Files from <a href="https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q/" target="_blank" style="color: #79aadb; text-decoration: none;">Ultimate Game Stash Google Doc</a>
+                </h2>
+                <h2 style="color: white; text-align: center; margin-bottom: 15px; font-weight: normal; font-size: 18px;">
+                    Discord Server: <a href="https://discord.gg/rmVsAqkpkA" target="_blank" style="color: #79aadb; text-decoration: none;">https://discord.gg/rmVsAqkpkA</a>
+                </h2>
+                <input type="text" placeholder="Search..." id="searchInput" class="ugs-search">
+                <div style="text-align:center; margin-bottom: 30px;">
+                    <button id="lolbutton" onclick="const script = document.createElement('script');script.src = 'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@latest/game.js';document.body.appendChild(script);" style="padding: 10px 20px; cursor: pointer; border-radius: 8px; border: none; background: var(--theme-clr); font-weight: bold;">Click to load if it isn't loading</button>
+                </div>
+                <div id="sections-container"></div>
+            </div>
+        </div>
+
+        <div id="m-view" class="view-container" style="display:none;"><div class="card" style="width: 640px; padding: 20px;"><iframe name="myiFrame" width="600" height="400" src="https://monochrome.tf/" scrolling="yes" allowfullscreen="true" allow="autoplay; fullscreen" style="border:0; border-radius:12px;"></iframe></div></div>
+        <div id="c-view" class="view-container" style="display:none;"><iframe src="https://turbowarp.org/1297104090/embed" width="600" height="450" frameborder="0"></iframe></div>
+        <div id="s-view" class="view-container" style="display:none;"><div class="card" style="max-width:400px;"><h3>Settings</h3><button onclick="window.location.replace('https://classroom.google.com')" style="width:100%; padding:15px; background:#ff4d4d; border:none; color:white; font-weight:bold; border-radius:8px; cursor:pointer;">PANIC BUTTON</button></div></div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/searchbut.js"><\/script>
+    <script src="https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/game.js"><\/script>
+    <script>
+        function showView(v){
+            ['h-view','c-view','g-view','s-view','m-view'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.style.display = 'none';
+            });
+            document.getElementById(v+'-view').style.display = (v === 'g') ? 'block' : 'flex';
+        }
+        const c = document.getElementById('star-canvas'), x = c.getContext('2d');
+        c.width = window.innerWidth; c.height = window.innerHeight;
+        let stars = Array.from({length:150},()=>({x:Math.random()*c.width, y:Math.random()*c.height, r:Math.random()*2, m:Math.random()+0.15}));
+        function anim(){
+            x.clearRect(0,0,c.width,c.height); x.fillStyle = "#ffffff";
+            stars.forEach(s=>{ s.x -= s.m; if(s.x < 0) s.x = c.width; x.fillRect(s.x, s.y, s.r, s.r); });
+            requestAnimationFrame(anim);
+        }
+        anim();
+    <\/script>
+</body>
+</html>`;
+    win.document.write(portalCode);
+    win.document.close();
+}
+</script>
+</body>
+</html>
